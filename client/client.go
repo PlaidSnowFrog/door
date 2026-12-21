@@ -1,6 +1,8 @@
 package client
 
 import (
+	"crypto/sha256"
+	"encoding/base64"
 	"io"
 	"log"
 	"net/http"
@@ -17,20 +19,65 @@ func get_server_address() string {
 	return os.Getenv("DOOR_ADDRESS"); 
 }
 
-func check_hash() bool { // True -> same hash; False -> diff. hash
+func check_hash(package_name string) bool { // True -> same hash; False -> diff. hash
 	// Handle Request
 	client := &http.Client{}
 
-	req, err := http.NewRequest("GET", get_server_address(), ) // TODO: add serverside checking of hashes
+	req, err := http.NewRequest("GET", get_server_address(), strings.NewReader("/hash/"))
 	if err != nil {
-		log.Panicln("Couldn't create request: ", err)
+		log.Fatal("Couldn't create request: ", err)
 	}
 	req.Header.Add("X-Os", os.Getenv("GOOS"))
+	req.Header.Add("package_name", package_name)
+
+	switch os.Getenv("GOOS") {
+	case "Windows":
+		f, err := os.Open(`C:\Program Files\MyPackageManager\` + package_name)
+		if err != nil {
+			log.Fatal("Failed to open file: ", err)
+		}
+
+		h := sha256.New()
+		if _, err := io.Copy(h, f); err != nil {
+    	log.Fatal(err)
+  	}
+
+  	sum := h.Sum(nil)
+  	req.Body = io.NopCloser(strings.NewReader(base64.StdEncoding.EncodeToString(sum)))
+		
+		defer f.Close()
+	default: // Unix-based or unsupported OS
+		f, err := os.Open("/usr/local/bin/" + package_name)
+		if err != nil {
+			log.Fatal("Failed to open file: ", err)
+		}
+
+		h := sha256.New()
+		if _, err := io.Copy(h, f); err != nil {
+    	log.Fatal(err)
+  	}
+
+  	sum := h.Sum(nil)
+  	req.Body = io.NopCloser(strings.NewReader(base64.StdEncoding.EncodeToString(sum)))
+		
+		defer f.Close()
+	}
 
 
 	resp, err := client.Do(req)
 	if err != nil {
-		log.Println("Coulnd't do request: ", err)
+		log.Panicln("Couldn't do request: ", err)
+	}
+
+	body, err := io.ReadAll(resp.Body)
+	if err != nil {
+		log.Panicln("Couldn't read body: ", err)
+	}
+
+	if string(body) == "match" {
+		return true
+	} else {
+		return false
 	}
 
 }
