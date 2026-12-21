@@ -17,6 +17,24 @@ func get_server_address() string {
 	return os.Getenv("DOOR_ADDRESS"); 
 }
 
+func check_hash() bool { // True -> same hash; False -> diff. hash
+	// Handle Request
+	client := &http.Client{}
+
+	req, err := http.NewRequest("GET", get_server_address(), ) // TODO: add serverside checking of hashes
+	if err != nil {
+		log.Panicln("Couldn't create request: ", err)
+	}
+	req.Header.Add("X-Os", os.Getenv("GOOS"))
+
+
+	resp, err := client.Do(req)
+	if err != nil {
+		log.Println("Coulnd't do request: ", err)
+	}
+
+}
+
 func download_file(command io.Reader) {
 	// Handle Request
 	client := &http.Client{}
