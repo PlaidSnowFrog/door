@@ -116,6 +116,11 @@ func download_file(command io.Reader) {
 		}
 
 		f.Write(data)
+
+		if !check_hash(resp.Header.Get("package_name")) {
+			os.Remove(`C:\Program Files\MyPackageManager\` + resp.Header.Get("package_name"))
+		}
+
 		defer f.Close()
 	default: // Unix-based or unsupported OS
 		f, err := os.Open("/usr/local/bin/" + resp.Header.Get("package_name"))
@@ -124,6 +129,11 @@ func download_file(command io.Reader) {
 		}
 
 		f.Write(data)
+
+		if !check_hash(resp.Header.Get("package_name")) {
+			os.Remove("/usr/local/bin/" + resp.Header.Get("package_name"))
+		}
+
 		defer f.Close()
 	}
 }
